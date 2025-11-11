@@ -6,6 +6,7 @@
     "packages/*"
   ],
   "scripts": {
+    "start:consumer": "tsx src/redis-consumer.ts",
     "clean": "turbo run clean",
     "build": "turbo run build",
     "build:core": "turbo run build --filter=solana-agent-kit",
@@ -23,7 +24,12 @@
     "format": "biome format --write",
     "prepare": "husky",
     "version-packages": "changeset version",
-    "publish-packages": "turbo run build && changeset publish"
+    "publish-packages": "turbo run build && changeset publish",
+    "push:job": "tsx push-job.ts",
+    "check:job": "tsx check-job.ts",
+    "check:queue": "tsx check-queue.ts",
+    "test:redis": "tsx -e 'import Redis from \"ioredis\"; import \"dotenv/config\"; const host = process.env.UPSTASH_REDIS_REST_URL.replace(\"https://\", \"\"); const r = new Redis({ host, port: 6379, password: process.env.UPSTASH_REDIS_REST_TOKEN, tls: {} }); r.ping().then(()=>console.log(\"✓ Redis OK\")).catch(console.error).finally(()=>r.quit())'"
+ 
   },
   "engines": {
     "node": ">=22.0.0",
@@ -46,6 +52,8 @@
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.1.2",
     "@types/crypto-js": "^4.2.2",
+    "@types/express": "^5.0.5",
+    "@types/ioredis": "^5.0.0",
     "@types/node": "^22.10.2",
     "@typescript-eslint/eslint-plugin": "^8.18.2",
     "@typescript-eslint/parser": "^8.18.2",
@@ -68,5 +76,10 @@
     "typescript": "^5.7.2"
   },
   "packageManager": "pnpm@9.15.3",
-  "version": "2.0.7"
+  "version": "2.0.7",
+  "dependencies": {
+    "@upstash/redis": "^1.35.6",
+    "express": "^5.1.0",
+    "ioredis": "^5.8.2"
+  }
 }
