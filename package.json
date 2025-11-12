@@ -8,7 +8,7 @@
   "scripts": {
     "start:consumer": "tsx src/redis-consumer.ts",
     "clean": "turbo run clean",
-    "build": "turbo run build",
+    "build": "NODE_OPTIONS='--max-old-space-size=16384' turbo run build",
     "build:core": "turbo run build --filter=solana-agent-kit",
     "build:plugin-token": "turbo run build --filter=@solana-agent-kit/plugin-token",
     "build:plugin-nft": "turbo run build --filter=@solana-agent-kit/plugin-nft",
