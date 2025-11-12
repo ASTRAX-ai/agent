@@ -1,7 +1,7 @@
 import "dotenv/config";
 import Redis from "ioredis";
 
-// Validasi environment variables
+// Validate environment variables
 if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
   console.error("ERROR: Environment variables not set!");
   process.exit(1);
@@ -21,32 +21,45 @@ const redis = new Redis({
 
 async function checkJob(jobId: string) {
   try {
-    const job = await redis.hgetall(jobId);
+    // Get job as JSON string
+    const jobStr = await redis.get(`job:${jobId}`);
     
-    if (!job || Object.keys(job).length === 0) {
-      console.log(`\n❌ Job ${jobId} not found in Redis`);
+    if (!jobStr) {
+      console.log(`\nJob ${jobId} not found in Redis`);
       await redis.quit();
       return;
     }
 
+    const job = JSON.parse(jobStr);
+
     console.log('\n' + '═'.repeat(60));
-    console.log('📋 JOB STATUS');
+    console.log('JOB STATUS');
     console.log('═'.repeat(60));
-    console.log(`Job ID:      ${jobId}`);
+    console.log(`Job ID:      ${job.id}`);
     console.log(`Status:      ${job.status || 'unknown'}`);
-    console.log(`Attempts:    ${job.attempts || 0}`);
-    console.log(`Created:     ${job.createdAt || 'N/A'}`);
-    console.log(`Updated:     ${job.updatedAt ? new Date(Number(job.updatedAt)).toISOString() : 'N/A'}`);
+    console.log(`Attempts:    ${job.metadata?.attempts || 0}`);
+    console.log(`Created:     ${job.metadata?.createdAt || 'N/A'}`);
+    console.log(`Updated:     ${job.metadata?.updatedAt || 'N/A'}`);
     
-    if (job.lastError) {
-      console.log('\n⚠️  Last Error:');
-      console.log(job.lastError);
+    if (job.metadata?.lastError) {
+      console.log('\nLast Error:');
+      console.log(job.metadata.lastError);
     }
     
-    if (job.result) {
-      console.log('\n💬 Result:');
+    if (job.payload?.result?.reasoning) {
+      console.log('\nAI Reasoning:');
       console.log('─'.repeat(60));
-      console.log(job.result);
+      console.log(job.payload.result.reasoning);
+      console.log('─'.repeat(60));
+    }
+    
+    if (job.history && job.history.length > 0) {
+      console.log('\nHistory:');
+      console.log('─'.repeat(60));
+      job.history.forEach((h: any, i: number) => {
+        console.log(`${i + 1}. [${h.status}] ${new Date(h.timestamp).toISOString()}`);
+        console.log(`   ${h.details}`);
+      });
       console.log('─'.repeat(60));
     }
     
@@ -63,9 +76,9 @@ async function checkJob(jobId: string) {
 const jobId = process.argv[2];
 
 if (!jobId) {
-  console.log('\n📖 Usage:');
+  console.log('\nUsage:');
   console.log('  pnpm tsx check-job.ts <job-id>');
-  console.log('\n📝 Example:');
+  console.log('\nExample:');
   console.log('  pnpm tsx check-job.ts 1762903986623');
   console.log('');
   process.exit(1);
